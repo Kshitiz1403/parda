@@ -151,10 +151,6 @@ Keys also match fields inside text, such as `{"otp":"482113"}` in a logged reque
 
 Parda protects against personal data and secrets logged by accident. It doesn't stop someone taking data out on purpose, and it doesn't decode base64 or other encoded data. [SECURITY.md](SECURITY.md) has the full threat model and how to report a vulnerability.
 
-## Status
-
-The Go library and the Collector processor work, and their API and configuration may still change. The `parda scan` CLI comes next.
-
 ## Credits
 
 The Aadhaar and PAN rules started from [Presidio](https://github.com/data-privacy-stack/presidio), and the API key prefixes come from [gitleaks](https://github.com/gitleaks/gitleaks). Both are MIT licensed; see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
