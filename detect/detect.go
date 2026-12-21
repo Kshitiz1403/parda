@@ -63,23 +63,20 @@ type Match struct {
 }
 
 // Find returns the matches in text, in order and without overlaps.
-func Find(text string) []Match { return AppendAttr(nil, "", text) }
+func Find(text string) []Match { return FindAttr("", text) }
 
 // FindAttr is Find for an attribute value. The key counts as evidence:
 // "customer.aadhaar" raises confidence and "order_id" lowers it. The value of
 // a credential header such as "http.request.header.authorization" always
 // matches in full.
-func FindAttr(key, value string) []Match { return AppendAttr(nil, key, value) }
-
-// AppendAttr is FindAttr appending to dst, for callers that reuse a buffer.
-func AppendAttr(dst []Match, key, value string) []Match {
+func FindAttr(key, value string) []Match {
 	if value == "" {
-		return dst
+		return nil
 	}
 	if isCredentialKey(key) {
-		return append(dst, Match{AuthHeader, High, 0, len(value)})
+		return []Match{{AuthHeader, High, 0, len(value)}}
 	}
-	s := scan{key: key, text: value, out: dst, base: len(dst)}
+	s := scan{key: key, text: value}
 	s.run()
 	return s.out
 }
@@ -87,7 +84,6 @@ func AppendAttr(dst []Match, key, value string) []Match {
 type scan struct {
 	key, text string
 	out       []Match
-	base      int // matches before this index belong to the caller
 	jwtFrom   int // no JWT starts before this offset
 }
 
@@ -132,7 +128,7 @@ func (s *scan) run() {
 // add records a match. An overlap can only be with the last match. Joining the two matters for masking: if only
 // the first were masked, its visible last four digits could complete the second.
 func (s *scan) add(m Match) {
-	if n := len(s.out); n > s.base && m.Start < s.out[n-1].End {
+	if n := len(s.out); n > 0 && m.Start < s.out[n-1].End {
 		last := &s.out[n-1]
 		if m.End > last.End {
 			last.End = m.End

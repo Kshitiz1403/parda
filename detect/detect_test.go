@@ -122,6 +122,7 @@ func TestCard(t *testing.T) {
 		{"spaces", "", "paid with 4111 1111 1111 1111 ok", []string{"card/medium 4111 1111 1111 1111"}},
 		{"before a status code", "", "4111 1111 1111 1111 200 OK", []string{"card/medium 4111 1111 1111 1111"}},
 		{"Amex", "", "3782 822463 10005", []string{"card/medium 3782 822463 10005"}},
+		{"Amex in fours", "", "3782 8224 6310 005", []string{"card/medium 3782 8224 6310 005"}},
 		{"Diners", "", "3056-930902-5904", []string{"card/medium 3056-930902-5904"}},
 		{"Mastercard 2-series", "", "2223003122003222", []string{"card/medium 2223003122003222"}},
 		{"RuPay 60", "", "6074819900004939", []string{"card/medium 6074819900004939"}},
@@ -220,13 +221,6 @@ func TestAlignment(t *testing.T) {
 	}
 }
 
-func TestAppendKeepsCallerMatches(t *testing.T) {
-	mine := []Match{{Kind: "mine", Start: 0, End: 99}}
-	if got := AppendAttr(mine, "", aadhaar); len(got) != 2 || got[0].Kind != "mine" {
-		t.Errorf("got %v", got)
-	}
-}
-
 // Text that repeats a trigger must not make the scan quadratic. At 256 KB a
 // quadratic scan takes seconds and a linear one a few milliseconds.
 func TestLinearTime(t *testing.T) {
@@ -251,7 +245,7 @@ func FuzzFind(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, seed uint64, before, after string) {
 		g := synth.New(seed)
-		for _, value := range []string{g.Aadhaar(), synth.Group(g.Aadhaar(), " "), g.Card(), g.PAN(), g.JWT(), g.AWSKeyID()} {
+		for _, value := range []string{g.Aadhaar(), synth.Group(g.Aadhaar(), " "), g.Card(), synth.Group(g.Card(), "-"), g.PAN(), g.JWT(), g.AWSKeyID()} {
 			text := before + "\n" + value + "\n" + after
 			start, end := len(before)+1, len(before)+1+len(value)
 			covered, last := false, 0
