@@ -1,0 +1,31 @@
+parda:
+
+parda/full:
+  actions:
+    pan: hash
+    api_key: drop
+  keys:
+    password: redact
+    user.phone: mask
+    merchant_id: keep
+  min_confidence: high
+  hash_key: 0123456789abcdef0123456789abcdef
+
+parda/unknown_kind:
+  actions:
+    adhaar: mask
+
+parda/unknown_action:
+  actions:
+    aadhaar: maks
+
+parda/unknown_setting:
+  action:
+    aadhaar: mask
+
+parda/unknown_confidence:
+  min_confidence: certain
+
+parda/hash_without_key:
+  actions:
+    pan: hash

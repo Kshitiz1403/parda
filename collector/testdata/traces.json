@@ -1,0 +1,25 @@
+{
+  "resourceSpans": [{
+    "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "payments-api"}}]},
+    "scopeSpans": [{
+      "spans": [{
+        "traceId": "5b8efff798038103d269b633813fc60c",
+        "spanId": "eee19b7ec3c1b174",
+        "name": "GET /customers/400123456787",
+        "kind": 2,
+        "startTimeUnixNano": "1767225600000000000",
+        "endTimeUnixNano": "1767225600084000000",
+        "attributes": [
+          {"key": "url.full", "value": {"stringValue": "https://api.example.in/kyc?aadhaar=3123%204567%208909&step=2"}},
+          {"key": "upi.rrn", "value": {"stringValue": "634512345673"}}
+        ],
+        "events": [{
+          "name": "exception",
+          "timeUnixNano": "1767225600050000000",
+          "attributes": [{"key": "exception.message", "value": {"stringValue": "card 5555 5555 5555 4444 declined"}}]
+        }],
+        "status": {"code": 2, "message": "no customer with aadhaar 312345678909"}
+      }]
+    }]
+  }]
+}

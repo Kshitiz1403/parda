@@ -3,9 +3,25 @@
 [![CI](https://github.com/Kshitiz1403/parda/actions/workflows/ci.yml/badge.svg)](https://github.com/Kshitiz1403/parda/actions/workflows/ci.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/Kshitiz1403/parda.svg)](https://pkg.go.dev/github.com/Kshitiz1403/parda)
 
-Parda finds and redacts Indian PII and secrets in logs and traces before they leave your service: Aadhaar numbers, PANs, card numbers, JWTs, authorization headers, cookies and API keys.
+Parda finds and redacts Indian PII and secrets in logs and traces before they leave your network: Aadhaar numbers, PANs, card numbers, JWTs, authorization headers, cookies and API keys.
 
-**Status:** the Go library works and its API may still change. The OpenTelemetry Collector processor and the `parda scan` CLI come next.
+**Status:** the Go library and the OpenTelemetry Collector processor work, and their API and configuration may still change. The `parda scan` CLI comes next.
+
+## Two ways to use it
+
+**In the OpenTelemetry Collector**, for every service at once, in any language:
+
+```yaml
+processors:
+  parda:
+    keys:
+      password: redact
+      otp: redact
+```
+
+[pardaprocessor](pardaprocessor) has the settings and a Collector you can build and try in a few minutes. It also counts what it finds by service and attribute, so you can fix the leaks at their source.
+
+**In a Go service**, so that values never leave the process:
 
 ```go
 r, err := redact.New(redact.DefaultPolicy())
@@ -15,7 +31,19 @@ log.Info("kyc failed", "aadhaar", "312345678909", "order_id", "634512345673")
 // level=INFO msg="kyc failed" aadhaar=XXXXXXXX8909 order_id=634512345673
 ```
 
-Both numbers in that example pass the Aadhaar checksum. Only one is an Aadhaar number.
+You can use both. The second pass leaves the first one's output alone.
+
+```mermaid
+flowchart LR
+  svc["Go service<br/>pardaslog"] -->|OTLP| recv
+  other["Other services"] -->|OTLP| recv
+  subgraph collector["OpenTelemetry Collector"]
+    recv[Receiver] --> proc[parda processor] --> exp[Exporter]
+  end
+  exp --> store["Log store<br/>or vendor"]
+```
+
+Both numbers in the Go example pass the Aadhaar checksum. Only one is an Aadhaar number.
 
 ## Why a checksum isn't enough
 
@@ -67,9 +95,10 @@ It reads headers the way they turn up in logs: raw dumps, JSON, JSON escaped ins
 | [`detect`](detect) | find values in text; returns positions, never the values |
 | [`redact`](redact) | apply a policy to text, attributes, structs and maps |
 | [`pardaslog`](pardaslog) | redact everything a `slog.Logger` writes |
+| [`pardaprocessor`](pardaprocessor) | redact logs and traces in an OpenTelemetry Collector |
 | [`synth`](synth) | make fake identifiers with valid checksums for your tests |
 
-The library uses only the standard library. It needs Go 1.26 or later.
+The library uses only the standard library, and the processor is a separate module so that it stays that way. Both need Go 1.26 or later.
 
 ```
 go get github.com/Kshitiz1403/parda
