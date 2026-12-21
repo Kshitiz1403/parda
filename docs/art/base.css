@@ -1,0 +1,21 @@
+/* Shared look for the two banners: hero.html (docs/hero.png) and hero-demo.html (parda-demo's docs/hero.png). */
+:root {
+  --page: transparent;
+  --card: #181b1f;
+  --line: rgba(204, 204, 220, 0.12);
+  --ink: #efefef;
+  --gold: #e3ad3f;
+  --sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: Consolas, "Cascadia Mono", ui-monospace, monospace;
+  --deva: "Nirmala UI", "Mangal", sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); }
+body { font-family: var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; }
+.card {
+  position: relative; width: 880px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
