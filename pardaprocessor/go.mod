@@ -3,7 +3,7 @@ module github.com/Kshitiz1403/parda/pardaprocessor
 go 1.26.0
 
 require (
-	github.com/Kshitiz1403/parda v0.0.0-20261221201426-6ff206ce225a
+	github.com/Kshitiz1403/parda v0.0.0-20261221202602-9e449618ad01
 	go.opentelemetry.io/collector/component v1.73.0
 	go.opentelemetry.io/collector/component/componenttest v0.167.0
 	go.opentelemetry.io/collector/config/configopaque v1.73.0
