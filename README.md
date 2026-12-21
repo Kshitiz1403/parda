@@ -2,12 +2,12 @@
   <img src="docs/hero.png" alt="Parda (पर्दा, curtain): redacts Indian PII and secrets from logs and traces. A stage curtain covers all but the last four digits of an Aadhaar number.">
 </p>
 
-Parda redacts Aadhaar numbers, PANs, card numbers (RuPay too), JWTs, auth headers, cookies and API keys in logs and traces, before they leave your network. It reads what a value is called, not only its checksum, so the UPI reference that looks just like an Aadhaar number stays readable.
+Parda masks the Aadhaar number in your logs and traces, and leaves the UPI reference that looks just like it.
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/before-after-dark.png">
   <img src="docs/before-after-light.png" alt="Four log lines before and after Parda. In a JSON request body, the Aadhaar number becomes XXXX XXXX 5736, the OTP becomes [REDACTED:field] and the PAN becomes XXXXXX028A. A card number keeps only its last four digits, and a bearer token becomes [REDACTED:auth_header]. The line UPI txn 611074977669 settled is unchanged: a UPI reference, shaped like an Aadhaar number.">
-</picture>
+</picture></p>
 
 These lines come from [parda-demo](https://github.com/Kshitiz1403/parda-demo), a made-up payments company that leaks into its telemetry. In one run of its end-to-end test, none of 733 leaked values got past Parda, all 154 UPI references stayed readable, and all 20 traces with an Aadhaar number in the URL were masked.
 
@@ -18,7 +18,7 @@ One in ten random 12-digit numbers passes the Aadhaar checksum. A UPI reference 
 Parda also reads the label: the attribute key, the JSON field or the word before the value.
 
 | Text | Confidence | By default |
-| --- | --- | --- |
+| :-- | :-- | :-- |
 | `{"aadhaar":"3123 4567 8909"}` | high | masked |
 | `312345678909` | medium | masked |
 | `aadhaar=312345678901`, a typo that fails the checksum | medium | masked |
@@ -64,20 +64,20 @@ otelcol_processor_parda_findings{action="mask",key="http.request.body",kind="aad
 
 ## Compared with alcatraz and Presidio
 
-<picture>
+<p><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/compare-dark.png">
   <img src="docs/compare-light.png" alt="Parda, alcatraz, Presidio and plain patterns on the same 32,000 made-up telemetry attributes. Named Aadhaar numbers found: Parda 100%, the others 83%. Named card numbers found: Parda 100%, the others 79 to 80%. Labelled UPI references wrongly flagged: Parda 0%, alcatraz and Presidio 10%, patterns 100%. Unlabelled UPI references wrongly flagged: 10% for all but patterns, which flag 100%. Aadhaar numbers in a field called reference found: Parda 0%, the others 100%. Time per attribute: Parda 0.5 µs, alcatraz 1.7 µs, Presidio 64 µs, patterns 4.9 µs.">
-</picture>
+</picture></p>
 
 Each tool read the same 32,000 made-up telemetry attributes. We wrote them, so read this as how the tools differ, not how they would score on your logs. Without a label, Parda does no better than a checksum, and a misleading label such as `reference` hides an Aadhaar number from it. [bench](bench) has every result, the caveats and the commands to repeat it.
 
 ## Reference
 
 <details>
-<summary>What it finds</summary>
+<summary>What it finds: Aadhaar numbers, PANs, card numbers, JWTs, auth headers and API keys</summary>
 
 | Kind | Check | Default action |
-| --- | --- | --- |
+| :-- | :-- | :-- |
 | `aadhaar` | 12 digits, Verhoeff checksum | mask, keep the last 4 |
 | `pan` | shape and holder type (fourth letter) | mask, keep the last 4 |
 | `card` | network prefix and length, including RuPay; Luhn checksum | mask, keep the last 4 |
@@ -95,7 +95,7 @@ A label only lowers confidence when it touches the value. In `order placed by 31
 <summary>Packages and installation</summary>
 
 | Package | Use it to |
-| --- | --- |
+| :-- | :-- |
 | [`detect`](detect) | find values in text; returns positions, never the values |
 | [`redact`](redact) | apply a policy to text, attributes, structs and maps |
 | [`pardaslog`](pardaslog) | redact everything a `slog.Logger` writes |
