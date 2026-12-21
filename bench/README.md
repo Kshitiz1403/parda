@@ -54,7 +54,7 @@ Time per record, one core
 
 - **Labels are the difference.** Parda leaves labelled UPI references and order IDs alone. Without a label it does no better than any other checksum: about 1 in 10 random 12-digit numbers is still flagged.
 - **Labels can also mislead it.** An Aadhaar number in a field called `reference` is missed every time. Set `MinConfidence` to `detect.Low` to catch these, and Parda will flag order IDs as often as the others do.
-- **Formats matter.** The others miss URL-encoded spaces and RuPay numbers that start with 81. alcatraz and the patterns miss PANs in lower case.
+- **Formats matter.** The others miss URL-encoded spaces, RuPay numbers that start with 81 and Mastercard numbers that start with 2. (Presidio has since added the Mastercard range, but not in 2.2.366.) alcatraz and the patterns miss PANs in lower case.
 - **Product codes shaped like a PAN are hard for everyone.** Only the fourth letter can rule one out.
 
 ## Run it
