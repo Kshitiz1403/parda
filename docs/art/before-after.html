@@ -1,66 +1,59 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<html lang="en"><head><meta charset="utf-8">
+<title>Log lines before and after Parda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=block" rel="stylesheet">
 <style>
-  .card { padding: 24px 22px 0; }
-  .head { padding: 0 6px; display: flex; justify-content: space-between; align-items: flex-end; }
-  .legend { font-size: 13.5px; color: var(--ink-2); display: flex; gap: 18px; padding-bottom: 2px; }
-  .lines { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
-  .pair { background: #13161a; border: 1px solid var(--line); border-radius: 10px; padding: 9px 0; }
-  .l { font-family: var(--mono); font-size: 14px; line-height: 26px; white-space: pre; display: flex; }
-  .l .g { width: 26px; text-align: center; flex: none; font-weight: 700; }
-  .l.minus .g { color: var(--leak); }
-  .l.plus .g { color: var(--safe); }
-  .l.same .g { color: var(--ink-3); }
-  .l .svc { color: var(--ink-2); }
-  .l .t { color: #d4d6da; }
-  .l.minus { background: rgba(235, 98, 99, 0.045); }
-  .l.plus { background: rgba(83, 197, 86, 0.045); }
-  .note { display: flex; align-items: center; gap: 10px; margin: 6px 0 0 26px; font-size: 14px; color: var(--ink-2); }
-  .note .arrow { color: var(--keep); font-size: 15px; }
+  /* Real lines from one run of parda-demo. Light: black on white, mint as a field.
+     Dark: white on black, mint as the ink. Rendered at 880 CSS px, 2x, transparent. */
+  :root { --ink: #111111; --muted: #6b7280; --mint: #b8f5d0; --on-mint: #111111; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #f2f4f7; --muted: #7d8590; --on-mint: #b8f5d0; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: transparent; }
+  body { width: 880px; padding: 6px 0 8px; font-family: Inter, system-ui, sans-serif; color: var(--ink);
+         -webkit-font-smoothing: antialiased; }
+  .pair { display: grid; grid-template-columns: 64px 1fr; row-gap: 2px; }
+  .pair + .pair { margin-top: 30px; }
+  .tag { font-size: 14px; line-height: 28px; color: var(--muted); }
+  .tag.after { color: var(--ink); font-weight: 500; }
+  .line { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 16px; line-height: 28px;
+          white-space: pre; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  .before { color: var(--muted); }
+  .after { color: var(--ink); }
+  /* What Parda changed: a field in light mode, the ink in dark mode. The shadow widens the field without moving the columns. */
+  .m { background: var(--mint); color: var(--on-mint); border-radius: 3px; padding: 2px 0;
+       box-shadow: -1.5px 0 0 var(--mint), 1.5px 0 0 var(--mint); }
+  @media (prefers-color-scheme: dark) { .m { background: none; box-shadow: none; font-weight: 500; } }
+  .note { font-family: Inter, system-ui, sans-serif; font-size: 14px; color: var(--muted); margin-left: 28px;
+          white-space: normal; }
   .note b { color: var(--ink); font-weight: 600; }
-  .stats { margin: 22px -22px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1fr; }
-  .stat { padding: 18px 28px 16px; }
-  .stat + .stat { border-left: 1px solid var(--line); }
-  .stat .v { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; color: var(--ink); }
-  .stat .v small { font-size: 20px; color: var(--ink-2); font-weight: 600; }
-  .stat .d { margin-top: 4px; font-size: 15px; line-height: 1.35; color: var(--ink-2); }
-  .stat .d b { color: var(--ink); font-weight: 600; }
-  .src { padding: 11px 28px 14px; margin: 0 -22px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-3); }
 </style></head>
-<body><div class="card">
-  <div class="head">
-    <div>
-      <div class="title">What your log store keeps</div>
-      <div class="sub" style="margin-top:3px">Lines from a run of parda-demo, before and after the Collector</div>
-    </div>
-    <div class="legend">
-      <span><i class="dot" style="background:var(--leak)"></i>leaked</span>
-      <span><i class="dot" style="background:var(--safe)"></i>redacted by Parda</span>
-      <span><i class="dot" style="background:var(--keep)"></i>left readable</span>
-    </div>
+<body>
+  <div class="pair">
+    <div class="tag">Before</div>
+    <div class="line before">{"aadhaar_number":"9431 6126 5736","otp":"249337","pan":"TCWAB6028A"}</div>
+    <div class="tag after">After</div>
+    <div class="line after">{"aadhaar_number":"<span class="m">XXXX XXXX</span> 5736","otp":"<span class="m">[REDACTED:field]</span>","pan":"<span class="m">XXXXXX</span>028A"}</div>
   </div>
-  <div class="lines">
-    <div class="pair">
-      <div class="l minus"><span class="g">−</span><span class="svc">kyc-api: </span><span class="t">kyc request {"aadhaar_number":"<span class="leak">9431 6126 5736</span>","otp":"<span class="leak">249337</span>","pan":"<span class="leak">TCWAB6028A</span>"}</span></div>
-      <div class="l plus"><span class="g">+</span><span class="svc">kyc-api: </span><span class="t">kyc request {"aadhaar_number":"<span class="safe">XXXX XXXX 5736</span>","otp":"<span class="safe">[REDACTED:field]</span>","pan":"<span class="safe">XXXXXX028A</span>"}</span></div>
-    </div>
-    <div class="pair">
-      <div class="l minus"><span class="g">−</span><span class="svc">payments-api: </span><span class="t">card <span class="leak">6521 6352 5646 7283</span> declined: insufficient funds</span></div>
-      <div class="l plus"><span class="g">+</span><span class="svc">payments-api: </span><span class="t">card <span class="safe">XXXX XXXX XXXX 7283</span> declined: insufficient funds</span></div>
-    </div>
-    <div class="pair">
-      <div class="l minus"><span class="g">−</span><span class="svc">payments-api: </span><span class="t">... headers: map[... Authorization:[<span class="leak">Bearer qea7AcbVrY6eZ8IgNFbb9Q3TLrstI8uz</span>] ...]</span></div>
-      <div class="l plus"><span class="g">+</span><span class="svc">payments-api: </span><span class="t">... headers: map[... Authorization:[<span class="safe">[REDACTED:auth_header]</span>] ...]</span></div>
-    </div>
-    <div class="pair">
-      <div class="l same"><span class="g">=</span><span class="svc">payments-api: </span><span class="t">UPI txn <span class="keep">611074977669</span> settled</span></div>
-      <div class="note"><span class="arrow">↑</span><span><b>Left alone.</b> It has the shape of an Aadhaar number, but support needs it to trace a payment.</span></div>
-    </div>
+  <div class="pair">
+    <div></div>
+    <div class="line before">card 6521 6352 5646 7283 declined</div>
+    <div></div>
+    <div class="line after">card <span class="m">XXXX XXXX XXXX</span> 7283 declined</div>
   </div>
-  <div class="stats">
-    <div class="stat"><div class="v">733 <small>of 733</small></div><div class="d">leaked values, across eight kinds, <b>stopped by Parda</b></div></div>
-    <div class="stat"><div class="v">154 <small>of 154</small></div><div class="d">UPI references <b>stayed readable</b></div></div>
-    <div class="stat"><div class="v">20 <small>of 20</small></div><div class="d">traces with an Aadhaar number in a URL <b>had it masked</b></div></div>
+  <div class="pair">
+    <div></div>
+    <div class="line before">Authorization:[Bearer qea7AcbVrY6eZ8IgNFbb9Q3TLrstI8uz]</div>
+    <div></div>
+    <div class="line after">Authorization:[<span class="m">[REDACTED:auth_header]</span>]</div>
   </div>
-  <div class="src">From one run of the demo's end-to-end test, which compares the logs and traces with and without Parda.</div>
-</div></body></html>
+  <div class="pair">
+    <div></div>
+    <div class="line before">UPI txn 611074977669 settled</div>
+    <div></div>
+    <div class="line after">UPI txn 611074977669 settled<span class="note"><b>Unchanged.</b> A UPI reference, shaped like an Aadhaar number.</span></div>
+  </div>
+</body></html>
