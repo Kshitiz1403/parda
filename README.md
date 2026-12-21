@@ -32,6 +32,21 @@ Parda also reads what the value is called: the attribute key, the JSON field or 
 
 A label only lowers confidence when it touches the value. In `order placed by 3123 4567 8909` the word next to the number is "by", so "order" can't hide it.
 
+## Compared with other tools
+
+The same 32,000 made-up telemetry attributes through each tool:
+
+| | Parda | alcatraz | Presidio | Patterns only |
+| --- | ---: | ---: | ---: | ---: |
+| Named Aadhaar numbers found | 100% | 83% | 83% | 83% |
+| Named card numbers found | 100% | 79% | 79% | 80% |
+| Labelled UPI references wrongly flagged | 0% | 10% | 10% | 100% |
+| UPI references with no label wrongly flagged | 10% | 10% | 10% | 100% |
+| Aadhaar numbers in a field called `reference` found | 0% | 100% | 100% | 100% |
+| Time per attribute | 0.5 µs | 1.7 µs | 64 µs | 4.9 µs |
+
+We wrote the test data, so read this as how the tools differ, not how they would score on your logs. [bench](bench) has the full results, the caveats and the commands to repeat it.
+
 ## What it finds
 
 | Kind | Check | Default action |
