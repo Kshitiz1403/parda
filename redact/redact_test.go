@@ -300,7 +300,7 @@ func FuzzRedact(f *testing.F) {
 func TestCleanTextDoesNotAllocate(t *testing.T) {
 	r := mustNew(t, DefaultPolicy())
 	if n := testing.AllocsPerRun(100, func() {
-		r.Attr("order.note", `{"order_id":"634512345673","status":"ok","amount":129900,"at":1767225600000}`)
+		r.Attr("order.note", `{"order_id":"634512345675","status":"ok","amount":129900,"at":1767225600000}`)
 	}); n > 0 {
 		t.Errorf("%v allocations", n)
 	}
