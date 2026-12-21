@@ -16,8 +16,8 @@ These lines come from [parda-demo](https://github.com/Kshitiz1403/parda-demo), a
 + kyc-api: kyc request {"aadhaar_number":"XXXX XXXX 5736","otp":"[REDACTED:field]","pan":"XXXXXX028A"}
 - payments-api: card 6521 6352 5646 7283 declined: insufficient funds
 + payments-api: card XXXX XXXX XXXX 7283 declined: insufficient funds
-- payments-api: bank returned 504, request headers: map[... Authorization:[Bearer qea7AcbVrY6eZ8IgNFbb9Q3TLrstI8uz] ... Cookie:[sid=j7eL3raGXdc2m2A46uuNjy8Q; theme=dark] ...]
-+ payments-api: bank returned 504, request headers: map[... Authorization:[[REDACTED:auth_header]] ... Cookie:[[REDACTED:auth_header]] ...]
+- payments-api: ... headers: map[... Authorization:[Bearer qea7AcbVrY6eZ8IgNFbb9Q3TLrstI8uz] ...]
++ payments-api: ... headers: map[... Authorization:[[REDACTED:auth_header]] ...]
   payments-api: UPI txn 611074977669 settled
 ```
 
