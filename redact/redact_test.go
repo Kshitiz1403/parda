@@ -277,13 +277,14 @@ func TestSecondPassChangesNothing(t *testing.T) {
 
 // FuzzRedact checks that no value planted in arbitrary text survives.
 func FuzzRedact(f *testing.F) {
-	for _, s := range []string{"", "1234 5678 ", "order_id=", `{\"a\":\"`, "[REDACTED:", "[HMAC:pan:", "%", "Cookie: "} {
+	for _, s := range []string{"", "1234 5678 ", "order_id=", `{\"a\":\"`, "[REDACTED:", "[HMAC:pan:", "%", "Cookie: ", "otp=", `{"phone":"`} {
 		f.Add(uint64(1), "k", s, s)
 	}
 	mixed := Policy{MinConfidence: detect.Low, HashKey: hashKey, Kinds: map[detect.Kind]Action{
 		detect.Aadhaar: Mask, detect.Card: Hash, detect.PAN: Mask,
 	}}
-	redactors := []*Redactor{mustNew(f, Policy{MinConfidence: detect.Low}), mustNew(f, mixed)}
+	withKeys := Policy{MinConfidence: detect.Low, Keys: map[string]Action{"otp": Redact, "a": Redact, "phone": Mask}}
+	redactors := []*Redactor{mustNew(f, Policy{MinConfidence: detect.Low}), mustNew(f, mixed), mustNew(f, withKeys)}
 	f.Fuzz(func(t *testing.T, seed uint64, key, before, after string) {
 		g := synth.New(seed)
 		for _, value := range []string{g.Aadhaar(), synth.Group(g.Aadhaar(), "-"), synth.Group(g.Card(), " "), g.PAN(), g.JWT(), g.AWSKeyID()} {
@@ -331,5 +332,39 @@ func TestWithOnFinding(t *testing.T) {
 	}
 	if r.String("312345678909"); first != 1 {
 		t.Error("the original stopped reporting")
+	}
+}
+
+func TestKeysInsideText(t *testing.T) {
+	var got []string
+	r := mustNew(t, Policy{
+		Kinds: map[detect.Kind]Action{detect.Aadhaar: Mask, detect.PAN: Mask},
+		Keys:  map[string]Action{"otp": Redact, "phone": Mask, "ref": Keep, "aadhaar": Redact, "secret": Drop},
+		OnFinding: func(f Finding) {
+			got = append(got, string(f.Kind)+" "+f.Key)
+		},
+	})
+	for _, c := range []struct {
+		in, want string
+		drop     bool
+	}{
+		{`{"otp":"482113","phone":"9876543210"}`, `{"otp":"[REDACTED:field]","phone":"XXXXXX3210"}`, false},
+		{`{\"otp\":482113,\"pan\":\"ABCPD1234Z\"}`, `{\"otp\":[REDACTED:field],\"pan\":\"XXXXXX234Z\"}`, false},
+		{"login otp=482113 user=5", "login otp=[REDACTED:field] user=5", false},
+		{`{"aadhaar":"3123 4567 8909"}`, `{"aadhaar":"[REDACTED:field]"}`, false}, // the key rule wins
+		{`{"ref":"312345678909","customer":"312345678909"}`, `{"ref":"312345678909","customer":"XXXXXXXX8909"}`, false},
+		{`{"ref":{"id":"312345678909"}}`, `{"ref":{"id":"312345678909"}}`, false},
+		{"secret=x", "secret=[REDACTED:field]", true},
+	} {
+		once, drop := r.Attr("body", c.in)
+		if once != c.want || drop != c.drop {
+			t.Errorf("%s\n got %s, %v\nwant %s, %v", c.in, once, drop, c.want, c.drop)
+		}
+		if twice, _ := r.Attr("body", once); twice != once {
+			t.Errorf("a second pass turned %s into %s", once, twice)
+		}
+	}
+	if len(got) == 0 || got[0] != "field body.otp" {
+		t.Errorf("reported %q", got)
 	}
 }

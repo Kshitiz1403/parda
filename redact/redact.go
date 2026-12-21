@@ -6,6 +6,7 @@
 package redact
 
 import (
+	"cmp"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -77,6 +78,9 @@ type Policy struct {
 	// contains. Use it for fields that no pattern can recognise, such as
 	// "password" or "otp", and with Keep as an allowlist. A key matches the
 	// full attribute key or the part after its last dot, ignoring case.
+	//
+	// The rule also applies to fields inside text, such as {"otp":"482113"} in
+	// a logged request body or otp=482113 in a message. See [detect.Fields].
 	Keys map[string]Action
 
 	// MinConfidence is the lowest confidence to act on. The default is Medium.
@@ -214,29 +218,75 @@ func (r *Redactor) KeyAction(key string) (Action, bool) {
 	return a, ok
 }
 
+// edit is one change to make to a text.
+type edit struct {
+	start, end int
+	kind       detect.Kind
+	action     Action
+	confidence detect.Confidence
+	key        string
+}
+
+// edits lists what to change in value: the fields that Policy.Keys names and
+// the values that detect finds, ordered by where they start.
+func (r *Redactor) edits(key, value string) (out []edit) {
+	if len(r.keys) > 0 {
+		for _, f := range detect.Fields(value, r.hasKeyAction) {
+			a, _ := r.KeyAction(f.Name)
+			name := f.Name
+			if key != "" {
+				name = key + "." + f.Name
+			}
+			out = append(out, edit{f.Start, f.End, Field, a, detect.High, name})
+		}
+	}
+	fields := len(out)
+	for _, m := range detect.FindAttr(key, value) {
+		if m.Confidence >= r.policy.MinConfidence && !marker.Is(value[m.Start:m.End]) {
+			out = append(out, edit{m.Start, m.End, m.Kind, r.policy.Kinds[m.Kind], m.Confidence, key})
+		}
+	}
+	if fields > 0 && fields < len(out) {
+		slices.SortStableFunc(out, func(a, b edit) int { return cmp.Compare(a.start, b.start) })
+	}
+	return out
+}
+
+func (r *Redactor) hasKeyAction(name string) bool {
+	_, ok := r.KeyAction(name)
+	return ok
+}
+
 func (r *Redactor) rewrite(key, value string, report bool) (string, bool) {
 	var b strings.Builder
-	done, drop := 0, false
-	for _, m := range detect.FindAttr(key, value) {
-		if m.Confidence < r.policy.MinConfidence || marker.Is(value[m.Start:m.End]) {
+	copied := 0  // value[:copied] is dealt with
+	settled := 0 // nothing before this may be edited again
+	drop := false
+	for _, e := range r.edits(key, value) {
+		if e.end <= settled {
+			continue // inside a field with its own rule, or inside the last edit
+		}
+		e.start = max(e.start, settled)
+		if e.action == Keep {
+			if e.kind == Field {
+				settled = e.end // an allowlist: leave what is inside alone too
+			} else if report {
+				r.report(e.kind, e.action, e.confidence, e.key)
+			}
 			continue
 		}
-		a := r.policy.Kinds[m.Kind]
 		if report {
-			r.report(m.Kind, a, m.Confidence, key)
+			r.report(e.kind, e.action, e.confidence, e.key)
 		}
-		if a == Keep {
-			continue
-		}
-		drop = drop || a == Drop
-		b.WriteString(value[done:m.Start])
-		b.WriteString(r.apply(m.Kind, a, value[m.Start:m.End]))
-		done = m.End
+		drop = drop || e.action == Drop
+		b.WriteString(value[copied:e.start])
+		b.WriteString(r.apply(e.kind, e.action, value[e.start:e.end]))
+		copied, settled = e.end, e.end
 	}
-	if done == 0 {
+	if copied == 0 {
 		return value, false
 	}
-	b.WriteString(value[done:])
+	b.WriteString(value[copied:])
 	return b.String(), drop
 }
 

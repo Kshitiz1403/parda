@@ -125,6 +125,7 @@ redact.New(redact.Policy{
 
 - **Redact** writes `[REDACTED:pan]`. **Mask** keeps the last 4 characters. **Drop** discards the whole record.
 - **Hash** writes a keyed hash, so you can still follow one customer across services. `3123 4567 8909` and `312345678909` hash the same.
+- **Keys** also match inside text: with the policy above, `{"otp":"482113"}` in a logged request body becomes `{"otp":"[REDACTED:field]"}`. Without quotes, only the first word after `password:` is removed.
 - **Keep** changes nothing but still reports, so you can see what a policy would do before you turn it on.
 - A kind you leave out is redacted.
 
@@ -140,7 +141,7 @@ It does not protect against:
 
 - someone smuggling data out on purpose
 - encoded data, such as base64 bodies or byte slices inside a struct
-- passwords, OTPs and other values with no recognisable shape, unless you list their keys in `Keys`
+- passwords, OTPs and other values with no recognisable shape, unless you list their names in `Keys`
 - an Aadhaar number under the wrong label, such as `"order_id": "312345678909"`. Set `MinConfidence` to `detect.Low` to catch these, at the cost of masking real order IDs
 - names, addresses, phone numbers, email addresses and UPI IDs, which it doesn't detect yet
 

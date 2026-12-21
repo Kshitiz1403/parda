@@ -21,7 +21,8 @@ var sensitive = []string{
 	"3123 4567 8909", "3123%204567%208909", "312345678909", "399876543211", "400123456787", // Aadhaar
 	"ABCPD1234Z",                                 // PAN
 	"4111 1111 1111 1111", "5555 5555 5555 4444", // cards
-	"9f8e7d6c5b4a3f2e", "5up3rs3cret", "eyJ", "482113", // bearer token, cookie, JWT, OTP
+	"9f8e7d6c5b4a3f2e", "5up3rs3cret", "eyJ", // bearer token, cookie, JWT
+	"482113", "771204", "hunter2", // OTP as an attribute, OTP and password in a JSON body
 }
 
 // What engineers need to debug with, which has to survive.
