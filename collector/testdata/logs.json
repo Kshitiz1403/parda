@@ -1,0 +1,27 @@
+{
+  "resourceLogs": [{
+    "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "kyc-api"}}]},
+    "scopeLogs": [{
+      "logRecords": [
+        {
+          "severityText": "ERROR",
+          "body": {"stringValue": "KYC failed for aadhaar 3123 4567 8909, PAN ABCPD1234Z"},
+          "attributes": [
+            {"key": "http.request.body", "value": {"stringValue": "{\"aadhaar_number\":\"399876543211\",\"card\":\"4111 1111 1111 1111\",\"rrn\":\"634512345673\"}"}},
+            {"key": "http.request.header.authorization", "value": {"arrayValue": {"values": [{"stringValue": "Bearer 9f8e7d6c5b4a3f2e"}]}}},
+            {"key": "otp", "value": {"intValue": "482113"}},
+            {"key": "order_id", "value": {"stringValue": "ORD-83920174"}}
+          ]
+        },
+        {
+          "severityText": "INFO",
+          "body": {"kvlistValue": {"values": [
+            {"key": "msg", "value": {"stringValue": "login"}},
+            {"key": "headers", "value": {"stringValue": "map[Cookie:[sid=5up3rs3cret; theme=dark] Accept:[*/*]]"}},
+            {"key": "token", "value": {"stringValue": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"}}
+          ]}}
+        }
+      ]
+    }]
+  }]
+}

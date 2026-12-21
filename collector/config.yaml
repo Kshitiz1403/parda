@@ -1,0 +1,37 @@
+# Receives OTLP over HTTP, redacts it, then prints it and writes it to a file.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: ${env:OTLP_ENDPOINT:-localhost:4318}
+
+processors:
+  parda:
+    keys:
+      password: redact
+      otp: redact
+
+exporters:
+  debug:
+    verbosity: detailed
+  file:
+    path: ${env:OUTPUT:-redacted.jsonl}
+
+service:
+  pipelines:
+    logs:
+      receivers: [otlp]
+      processors: [parda]
+      exporters: [debug, file]
+    traces:
+      receivers: [otlp]
+      processors: [parda]
+      exporters: [debug, file]
+  telemetry:
+    metrics:
+      readers:
+        - pull:
+            exporter:
+              prometheus:
+                host: localhost
+                port: ${env:METRICS_PORT:-8888}

@@ -1,0 +1,29 @@
+# A Collector with the parda processor. From this directory:
+#   go run go.opentelemetry.io/collector/cmd/builder@v0.167.0 --config builder.yaml
+dist:
+  name: parda-collector
+  description: OpenTelemetry Collector that redacts Indian PII and secrets
+  output_path: ./build
+
+receivers:
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v1.73.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/receiver/filelogreceiver v0.167.0
+
+processors:
+  - gomod: github.com/Kshitiz1403/parda/pardaprocessor v0.0.0
+    path: ../pardaprocessor
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.167.0
+  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.167.0
+
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.167.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.167.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.167.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/fileexporter v0.167.0
+
+providers:
+  - gomod: go.opentelemetry.io/collector/confmap/provider/envprovider v1.73.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/fileprovider v1.73.0
+
+replaces:
+  - github.com/Kshitiz1403/parda => ../../
