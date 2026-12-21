@@ -330,8 +330,15 @@ func TestConcurrentUse(t *testing.T) {
 }
 
 func BenchmarkLogs(b *testing.B) {
+	b.Run("default", func(b *testing.B) { benchmarkLogs(b, config()) })
+	cfg := config()
+	cfg.Keys = map[string]redact.Action{"password": redact.Redact, "otp": redact.Redact}
+	b.Run("with keys", func(b *testing.B) { benchmarkLogs(b, cfg) })
+}
+
+func benchmarkLogs(b *testing.B, cfg *Config) {
 	const records = 1000
-	p, err := newProcessor(settings(), config())
+	p, err := newProcessor(settings(), cfg)
 	if err != nil {
 		b.Fatal(err)
 	}

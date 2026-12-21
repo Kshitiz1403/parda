@@ -33,7 +33,7 @@ processors:
     actions:            # by kind: aadhaar, pan, card, jwt, auth_header, api_key
       pan: hash
       api_key: drop
-    keys:               # by attribute, whatever the value is
+    keys:               # by name, whatever the value is
       password: redact
       otp: redact
       merchant_id: keep
@@ -44,7 +44,7 @@ processors:
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `actions` | `mask` for `aadhaar`, `pan` and `card`; `redact` for the rest | `redact`, `mask`, `hash`, `drop` or `keep`, for each kind |
-| `keys` | none | The same actions for the whole value of an attribute. Matches the full key or the part after its last dot, ignoring case |
+| `keys` | none | The same actions for the whole value of an attribute, or of a field inside text such as `{"otp":"482113"}`. Matches the full name or the part after its last dot, ignoring case |
 | `min_confidence` | `medium` | `low` also acts on numbers labelled as something else, such as order IDs |
 | `hash_key` | none | The secret for `hash`, 32 bytes or more |
 

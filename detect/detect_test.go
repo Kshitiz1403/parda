@@ -230,11 +230,16 @@ func TestLinearTime(t *testing.T) {
 		"[HMAC:", "[REDACTED:", `\`, `cookie:"\`, "aadhaar ", "orderId", "9", " ", "ABCPD1234",
 	} {
 		text := strings.Repeat(unit, 256<<10/len(unit))
-		begin := time.Now()
-		Find(text)
-		if d := time.Since(begin); d > time.Second {
-			t.Errorf("%q repeated to 256 KB took %v", unit, d)
-		}
+		checkFast(t, unit, func() { Find(text) })
+	}
+}
+
+func checkFast(t *testing.T, unit string, f func()) {
+	t.Helper()
+	begin := time.Now()
+	f()
+	if d := time.Since(begin); d > time.Second {
+		t.Errorf("%q repeated to 256 KB took %v", unit, d)
 	}
 }
 
