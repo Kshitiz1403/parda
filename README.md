@@ -1,5 +1,113 @@
 # Parda (पर्दा)
 
-Detect and redact Indian PII and secrets in OpenTelemetry logs and traces.
+[![CI](https://github.com/Kshitiz1403/parda/actions/workflows/ci.yml/badge.svg)](https://github.com/Kshitiz1403/parda/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/Kshitiz1403/parda.svg)](https://pkg.go.dev/github.com/Kshitiz1403/parda)
 
-Work in progress. The Go library comes first, then the OpenTelemetry Collector processor and a CLI.
+Parda finds and redacts Indian PII and secrets in logs and traces before they leave your service: Aadhaar numbers, PANs, card numbers, JWTs, authorization headers, cookies and API keys.
+
+**Status:** the Go library works and its API may still change. The OpenTelemetry Collector processor and the `parda scan` CLI come next.
+
+```go
+r, err := redact.New(redact.DefaultPolicy())
+log := slog.New(pardaslog.NewHandler(slog.NewTextHandler(os.Stdout, nil), r))
+
+log.Info("kyc failed", "aadhaar", "312345678909", "order_id", "634512345673")
+// level=INFO msg="kyc failed" aadhaar=XXXXXXXX8909 order_id=634512345673
+```
+
+Both numbers in that example pass the Aadhaar checksum. Only one is an Aadhaar number.
+
+## Why a checksum isn't enough
+
+A checksum rejects 9 in 10 random numbers, so 1 in 10 still passes. That matters in Indian payments: a UPI reference (RRN) has 12 digits and usually starts with the last digit of the year, so in 2026 it looks just like an Aadhaar number. A tool that trusts the checksum masks a tenth of the references your team debugs payments with.
+
+Parda also reads what the value is called: the attribute key, the JSON field or the word before it.
+
+| Text | Confidence | By default |
+| --- | --- | --- |
+| `{"aadhaar":"3123 4567 8909"}` | high | masked |
+| `312345678909` | medium | masked |
+| `aadhaar=312345678901` (a typo, so the checksum fails) | medium | masked |
+| `rrn=634512345673` | low | left alone |
+
+A label only lowers confidence when it touches the value. In `order placed by 3123 4567 8909` the word next to the number is "by", so "order" can't hide it.
+
+## What it finds
+
+| Kind | Check | Default action |
+| --- | --- | --- |
+| `aadhaar` | 12 digits, Verhoeff checksum | mask, keep the last 4 |
+| `pan` | shape and holder type (fourth letter) | mask, keep the last 4 |
+| `card` | network prefix and length, including RuPay; Luhn checksum | mask, keep the last 4 |
+| `jwt` | header decodes to JSON with an `alg` | redact |
+| `auth_header` | `Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key` and `X-Auth-Token` values, and bare bearer and basic credentials | redact |
+| `api_key` | AWS, Google, GitHub, GitLab, Slack and Stripe prefixes | redact |
+
+It reads headers the way they turn up in logs: raw dumps, JSON, JSON escaped inside a string, a Go `http.Header` printed with `%v`, logfmt and curl commands.
+
+## Packages
+
+| Package | Use it to |
+| --- | --- |
+| [`detect`](detect) | find values in text; returns positions, never the values |
+| [`redact`](redact) | apply a policy to text, attributes, structs and maps |
+| [`pardaslog`](pardaslog) | redact everything a `slog.Logger` writes |
+| [`synth`](synth) | make fake identifiers with valid checksums for your tests |
+
+The library uses only the standard library. It needs Go 1.26 or later.
+
+```
+go get github.com/Kshitiz1403/parda
+```
+
+## Policies
+
+```go
+redact.New(redact.Policy{
+	Kinds: map[detect.Kind]redact.Action{
+		detect.Aadhaar: redact.Mask,
+		detect.PAN:     redact.Hash,
+		detect.APIKey:  redact.Drop,
+	},
+	Keys: map[string]redact.Action{
+		"password":    redact.Redact, // no pattern can recognise these
+		"otp":         redact.Redact,
+		"merchant_id": redact.Keep,   // never touch this one
+	},
+	HashKey:   key, // 32 bytes or more, from your secret store
+	OnFinding: func(f redact.Finding) { /* count f.Kind by f.Key */ },
+})
+```
+
+- **Redact** writes `[REDACTED:pan]`. **Mask** keeps the last 4 characters. **Drop** discards the whole record.
+- **Hash** writes a keyed hash, so you can still follow one customer across services. `3123 4567 8909` and `312345678909` hash the same.
+- **Keep** changes nothing but still reports, so you can see what a policy would do before you turn it on.
+- A kind you leave out is redacted.
+
+## Threat model
+
+Parda protects against secrets and personal data logged by accident, and so against what a leaked log store or a telemetry vendor would expose.
+
+- If redaction fails on a value, the whole value is replaced with `[REDACTED:error]`.
+- Findings carry the kind, action and attribute key, never the value.
+- Matching takes linear time, so a hostile log line can't stall it.
+
+It does not protect against:
+
+- someone smuggling data out on purpose
+- encoded data, such as base64 bodies or byte slices inside a struct
+- passwords, OTPs and other values with no recognisable shape, unless you list their keys in `Keys`
+- an Aadhaar number under the wrong label, such as `"order_id": "312345678909"`. Set `MinConfidence` to `detect.Low` to catch these, at the cost of masking real order IDs
+- names, addresses, phone numbers, email addresses and UPI IDs, which it doesn't detect yet
+
+Masking a number that isn't in quotes, as in `{"aadhaar":312345678909}` inside a string, leaves text that no longer parses as JSON.
+
+## Credits
+
+The Aadhaar and PAN rules started from [Presidio](https://github.com/data-privacy-stack/presidio), and the API key prefixes come from [gitleaks](https://github.com/gitleaks/gitleaks). Both are MIT licensed; see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
+
+If you need general PII detection rather than telemetry redaction, look at Presidio (Python) or [alcatraz](https://github.com/hoophq/alcatraz) (Go).
+
+## License
+
+[Apache 2.0](LICENSE)
