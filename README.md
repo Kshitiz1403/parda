@@ -1,37 +1,49 @@
-# Parda (पर्दा)
+<p align="center">
+  <img src="docs/hero.png" alt="Parda (पर्दा, curtain): redacts Indian PII and secrets from logs and traces. A stage curtain covers all but the last four digits of an Aadhaar number.">
+</p>
 
-[![CI](https://github.com/Kshitiz1403/parda/actions/workflows/ci.yml/badge.svg)](https://github.com/Kshitiz1403/parda/actions/workflows/ci.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/Kshitiz1403/parda.svg)](https://pkg.go.dev/github.com/Kshitiz1403/parda)
+<p align="center">
+  <a href="https://github.com/Kshitiz1403/parda/actions/workflows/ci.yml"><img src="https://github.com/Kshitiz1403/parda/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://pkg.go.dev/github.com/Kshitiz1403/parda"><img src="https://pkg.go.dev/badge/github.com/Kshitiz1403/parda.svg" alt="Go Reference"></a>
+</p>
 
-Parda finds and redacts Indian PII and secrets in logs and traces before they leave your network: Aadhaar numbers, PANs, card numbers, JWTs, authorization headers, cookies and API keys.
+<p align="center">
+  <b>Parda reads what a value is called, not only its checksum.</b><br>
+  It masks the Aadhaar number and leaves alone the UPI reference that looks just like it.
+</p>
 
-**Status:** the Go library and the OpenTelemetry Collector processor work, and their API and configuration may still change. The `parda scan` CLI comes next.
+<p align="center">
+  <a href="#see-it-work">See it work</a> ·
+  <a href="#use-it">Use it</a> ·
+  <a href="#what-it-finds">What it finds</a> ·
+  <a href="#how-it-compares">How it compares</a> ·
+  <a href="https://github.com/Kshitiz1403/parda-demo">Demo</a>
+</p>
+
+> [!NOTE]
+> The Go library and the OpenTelemetry Collector processor work, and their API and configuration may still change. The `parda scan` CLI comes next.
 
 ## See it work
 
-These lines come from [parda-demo](https://github.com/Kshitiz1403/parda-demo), a made-up payments company that leaks into its telemetry. Red is what a log store would keep without Parda, green is what it keeps with it:
+![Demo log lines before and after Parda: the Aadhaar number, OTP, PAN, card number and bearer token are redacted, and a UPI reference is left readable. In one test run, 733 of 733 leaked values were stopped, 154 of 154 UPI references stayed readable, and 20 of 20 traces had the Aadhaar number in their URL masked.](docs/before-after.png)
 
-```diff
-- kyc-api: kyc request {"aadhaar_number":"9431 6126 5736","otp":"249337","pan":"TCWAB6028A"}
-+ kyc-api: kyc request {"aadhaar_number":"XXXX XXXX 5736","otp":"[REDACTED:field]","pan":"XXXXXX028A"}
-- payments-api: card 6521 6352 5646 7283 declined: insufficient funds
-+ payments-api: card XXXX XXXX XXXX 7283 declined: insufficient funds
-- payments-api: ... headers: map[... Authorization:[Bearer qea7AcbVrY6eZ8IgNFbb9Q3TLrstI8uz] ...]
-+ payments-api: ... headers: map[... Authorization:[[REDACTED:auth_header]] ...]
-  payments-api: UPI txn 611074977669 settled
-```
+From [parda-demo](https://github.com/Kshitiz1403/parda-demo), a made-up payments company that leaks into its telemetry. Run it with one `docker compose up`.
 
-The UPI reference in the last line is left alone. It has the shape of an Aadhaar number, but support needs it to trace a payment.
+## What makes it different
 
-Parda also counts what it removes, by service and attribute, so you know what to fix. Here `kyc-api` stopped logging request bodies at 02:28:
+![1 in 10 random 12-digit numbers passes the Aadhaar checksum, so Parda also reads the label: a field called aadhaar is masked, and rrn=634512345673 is left alone.](docs/label.png)
+
+## See which service leaks what
+
+Parda counts what it removes, by service and attribute, so you can fix leaks at their source. Here `kyc-api` stopped logging request bodies at 02:28:
 
 ![Leaks stopped per minute for three services. kyc-api's line falls from about 350 to about 100 at 02:28.](docs/demo-chart.png)
 
 ![A table of leaks by service, attribute and kind. The top rows are Aadhaar numbers in URLs and OTPs in request bodies.](docs/demo-table.png)
 
-[The whole dashboard](https://github.com/Kshitiz1403/parda-demo/blob/main/docs/dashboard.png) · [Run the demo](https://github.com/Kshitiz1403/parda-demo) with one `docker compose up`
+[The whole dashboard](https://github.com/Kshitiz1403/parda-demo/blob/main/docs/dashboard.png) · [Run the demo](https://github.com/Kshitiz1403/parda-demo)
 
-## Two ways to use it
+## Use it
 
 **In the OpenTelemetry Collector**, for every service at once, in any language:
 
@@ -43,7 +55,7 @@ processors:
       otp: redact
 ```
 
-[pardaprocessor](pardaprocessor) has the settings and a Collector you can build and try in a few minutes. It also counts what it finds by service and attribute, so you can fix the leaks at their source.
+[pardaprocessor](pardaprocessor) has the settings and a Collector you can build and try in a few minutes.
 
 **In a Go service**, so that values never leave the process:
 
@@ -55,51 +67,16 @@ log.Info("kyc failed", "aadhaar", "312345678909", "order_id", "634512345673")
 // level=INFO msg="kyc failed" aadhaar=XXXXXXXX8909 order_id=634512345673
 ```
 
-You can use both. The second pass leaves the first one's output alone.
+Both numbers pass the Aadhaar checksum. Only one is an Aadhaar number.
 
-```mermaid
-flowchart LR
-  svc["Go service<br/>pardaslog"] -->|OTLP| recv
-  other["Other services"] -->|OTLP| recv
-  subgraph collector["OpenTelemetry Collector"]
-    recv[Receiver] --> proc[parda processor] --> exp[Exporter]
-  end
-  exp --> store["Log store<br/>or vendor"]
-```
-
-Both numbers in the Go example pass the Aadhaar checksum. Only one is an Aadhaar number.
-
-## Why a checksum isn't enough
-
-A checksum rejects 9 in 10 random numbers, so 1 in 10 still passes. That matters in Indian payments: a UPI reference (RRN) has 12 digits and usually starts with the last digit of the year, so in 2026 it looks just like an Aadhaar number. A tool that trusts the checksum masks a tenth of the references your team debugs payments with.
-
-Parda also reads what the value is called: the attribute key, the JSON field or the word before it.
-
-| Text | Confidence | By default |
-| --- | --- | --- |
-| `{"aadhaar":"3123 4567 8909"}` | high | masked |
-| `312345678909` | medium | masked |
-| `aadhaar=312345678901` (a typo, so the checksum fails) | medium | masked |
-| `rrn=634512345673` | low | left alone |
-
-A label only lowers confidence when it touches the value. In `order placed by 3123 4567 8909` the word next to the number is "by", so "order" can't hide it.
-
-## Compared with other tools
-
-The same 32,000 made-up telemetry attributes through each tool:
-
-| | Parda | alcatraz | Presidio | Patterns only |
-| --- | ---: | ---: | ---: | ---: |
-| Named Aadhaar numbers found | 100% | 83% | 83% | 83% |
-| Named card numbers found | 100% | 79% | 79% | 80% |
-| Labelled UPI references wrongly flagged | 0% | 10% | 10% | 100% |
-| UPI references with no label wrongly flagged | 10% | 10% | 10% | 100% |
-| Aadhaar numbers in a field called `reference` found | 0% | 100% | 100% | 100% |
-| Time per attribute | 0.5 µs | 1.7 µs | 64 µs | 4.9 µs |
-
-We wrote the test data, so read this as how the tools differ, not how they would score on your logs. [bench](bench) has the full results, the caveats and the commands to repeat it.
+![Services send OTLP to the OpenTelemetry Collector, where Parda sits between the receiver and the exporter, ahead of the log store. Parda also counts findings by service, key and kind in a metric.](docs/flow.png)
 
 ## What it finds
+
+![Six kinds, with examples. Aadhaar, PAN and card numbers, including RuPay, are masked to the last 4. JWTs, auth headers and cookies, and API keys are redacted, and so are fields you name, such as otp.](docs/detects.png)
+
+<details>
+<summary>The same, as a table</summary>
 
 | Kind | Check | Default action |
 | --- | --- | --- |
@@ -112,7 +89,18 @@ We wrote the test data, so read this as how the tools differ, not how they would
 
 It reads headers the way they turn up in logs: raw dumps, JSON, JSON escaped inside a string, a Go `http.Header` printed with `%v`, logfmt and curl commands.
 
-## Packages
+</details>
+
+## How it compares
+
+![Parda, alcatraz, Presidio and plain patterns on 32,000 made-up attributes. Parda finds 100% of named Aadhaar and card numbers, against about 80% for the others, and flags none of the labelled UPI references, against 10 to 100%. It misses Aadhaar numbers in a field called reference. It takes 0.5 µs per attribute, against 1.7, 4.9 and 64 µs.](docs/compare.png)
+
+Parda found every named Aadhaar and card number and flagged no labelled UPI reference, but it misses Aadhaar numbers in a field called `reference`. We wrote the test data, so read this as how the tools differ, not how they would score on your logs. [bench](bench) has the full results, the caveats and the commands to repeat it.
+
+## Reference
+
+<details>
+<summary><b>Packages</b> and how to install</summary>
 
 | Package | Use it to |
 | --- | --- |
@@ -128,7 +116,10 @@ The library uses only the standard library, and the processor is a separate modu
 go get github.com/Kshitiz1403/parda
 ```
 
-## Policies
+</details>
+
+<details>
+<summary><b>Policies</b>: redact, mask, hash, drop or keep</summary>
 
 ```go
 redact.New(redact.Policy{
@@ -153,7 +144,10 @@ redact.New(redact.Policy{
 - **Keep** changes nothing but still reports, so you can see what a policy would do before you turn it on.
 - A kind you leave out is redacted.
 
-## Threat model
+</details>
+
+<details>
+<summary><b>Threat model</b>: what Parda protects against, and what it doesn't</summary>
 
 Parda protects against secrets and personal data logged by accident, and so against what a leaked log store or a telemetry vendor would expose.
 
@@ -170,6 +164,8 @@ It does not protect against:
 - names, addresses, phone numbers, email addresses and UPI IDs, which it doesn't detect yet
 
 Masking a number that isn't in quotes, as in `{"aadhaar":312345678909}` inside a string, leaves text that no longer parses as JSON.
+
+</details>
 
 ## Credits
 
