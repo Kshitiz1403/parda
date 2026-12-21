@@ -208,6 +208,7 @@ func TestValue(t *testing.T) {
 		{"unexported field", "c", customer{token: "Bearer abcdef0123456789"}, `"{Name: Aadhaar:0 token:Bearer [REDACTED:auth_header]}"`},
 		{"headers", "headers", http.Header{"Authorization": {"Bearer x"}, "Accept": {"a"}}, `{"Accept":["a"],"Authorization":["[REDACTED:auth_header]"]}`},
 		{"map keys", "m", map[string]int{id: 1}, `{"XXXXXXXX8909":1}`},
+		{"parsed cookies", "headers", map[string]any{"cookie": map[string]string{"sid": "x"}}, `{"cookie":"[REDACTED:auth_header]"}`},
 		{"nested key rule", "login", map[string]any{"user": map[string]any{"otp": 4821}}, `{"user":{"otp":"[REDACTED:field]"}}`},
 		{"key rule on a struct", "otp", customer{Name: "A"}, `"[REDACTED:field]"`},
 		{"key rule on a bool", "otp", true, `"[REDACTED:field]"`},
@@ -303,5 +304,32 @@ func TestCleanTextDoesNotAllocate(t *testing.T) {
 		r.Attr("order.note", `{"order_id":"634512345675","status":"ok","amount":129900,"at":1767225600000}`)
 	}); n > 0 {
 		t.Errorf("%v allocations", n)
+	}
+}
+
+func TestActionText(t *testing.T) {
+	for a := Redact; a <= Keep; a++ {
+		text, _ := a.MarshalText()
+		var got Action
+		if err := got.UnmarshalText(text); err != nil || got != a {
+			t.Errorf("%s came back as %v, %v", text, got, err)
+		}
+	}
+	var a Action
+	if a.UnmarshalText([]byte("maks")) == nil {
+		t.Error("a misspelt action was accepted")
+	}
+}
+
+func TestWithOnFinding(t *testing.T) {
+	var first, second int
+	r := mustNew(t, Policy{OnFinding: func(Finding) { first++ }})
+	r2 := r.WithOnFinding(func(Finding) { second++ })
+	r2.String("312345678909")
+	if first != 0 || second != 1 {
+		t.Errorf("reported %d to the original and %d to the copy, want 0 and 1", first, second)
+	}
+	if r.String("312345678909"); first != 1 {
+		t.Error("the original stopped reporting")
 	}
 }

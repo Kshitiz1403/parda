@@ -11,7 +11,11 @@
 // can't leak what was found.
 package detect
 
-import "github.com/Kshitiz1403/parda/internal/marker"
+import (
+	"fmt"
+
+	"github.com/Kshitiz1403/parda/internal/marker"
+)
 
 // Kind is a type of sensitive value.
 type Kind string
@@ -55,6 +59,20 @@ func (c Confidence) String() string {
 	return "none"
 }
 
+// MarshalText returns "low", "medium" or "high".
+func (c Confidence) MarshalText() ([]byte, error) { return []byte(c.String()), nil }
+
+// UnmarshalText reads what MarshalText writes, for use in configuration files.
+func (c *Confidence) UnmarshalText(text []byte) error {
+	for _, v := range []Confidence{Low, Medium, High} {
+		if v.String() == string(text) {
+			*c = v
+			return nil
+		}
+	}
+	return fmt.Errorf("unknown confidence %q: want low, medium or high", text)
+}
+
 // Match is one sensitive value, at text[Start:End].
 type Match struct {
 	Kind       Kind
@@ -73,7 +91,7 @@ func FindAttr(key, value string) []Match {
 	if value == "" {
 		return nil
 	}
-	if isCredentialKey(key) {
+	if IsCredentialKey(key) {
 		return []Match{{AuthHeader, High, 0, len(value)}}
 	}
 	s := scan{key: key, text: value}

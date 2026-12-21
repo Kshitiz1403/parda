@@ -262,3 +262,19 @@ func FuzzFind(f *testing.F) {
 		}
 	})
 }
+
+func TestConfidenceText(t *testing.T) {
+	for _, c := range []Confidence{Low, Medium, High} {
+		text, _ := c.MarshalText()
+		var got Confidence
+		if err := got.UnmarshalText(text); err != nil || got != c {
+			t.Errorf("%s came back as %v, %v", text, got, err)
+		}
+	}
+	var c Confidence
+	for _, bad := range []string{"", "none", "HIGH"} {
+		if c.UnmarshalText([]byte(bad)) == nil {
+			t.Errorf("%q was accepted", bad)
+		}
+	}
+}

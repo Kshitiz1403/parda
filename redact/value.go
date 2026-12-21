@@ -7,6 +7,8 @@ import (
 	"math"
 	"strconv"
 	"time"
+
+	"github.com/Kshitiz1403/parda/detect"
 )
 
 // Value redacts an attribute value of any type. A value with nothing to redact
@@ -115,6 +117,9 @@ func (r *Redactor) tree(key string, v any) (out any, dirty, drop bool) {
 	if _, ok := r.KeyAction(key); !ok {
 		switch x := v.(type) {
 		case map[string]any:
+			if detect.IsCredentialKey(key) {
+				break // parsed cookies: the names inside don't show what they are
+			}
 			for name, child := range x {
 				path := name
 				if key != "" {

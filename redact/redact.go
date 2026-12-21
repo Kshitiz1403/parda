@@ -47,6 +47,19 @@ func (a Action) String() string {
 
 var actionNames = []string{"redact", "mask", "hash", "drop", "keep"}
 
+// MarshalText returns the action's name in lower case.
+func (a Action) MarshalText() ([]byte, error) { return []byte(a.String()), nil }
+
+// UnmarshalText reads what MarshalText writes, for use in configuration files.
+func (a *Action) UnmarshalText(text []byte) error {
+	i := slices.Index(actionNames, string(text))
+	if i < 0 {
+		return fmt.Errorf("unknown action %q: want one of %s", text, strings.Join(actionNames, ", "))
+	}
+	*a = Action(i)
+	return nil
+}
+
 // Kinds that only appear in findings and markers.
 const (
 	// Field is a value replaced because of a rule in Policy.Keys.
@@ -137,6 +150,15 @@ func New(p Policy) (*Redactor, error) {
 		return nil, errors.New("redact: the hash action needs a HashKey of at least 32 bytes")
 	}
 	return r, nil
+}
+
+// WithOnFinding returns a copy of r that reports to f instead of
+// Policy.OnFinding. It is cheap enough to call for every batch, for example to
+// count findings by the service they came from.
+func (r *Redactor) WithOnFinding(f func(Finding)) *Redactor {
+	r2 := *r
+	r2.policy.OnFinding = f
+	return &r2
 }
 
 // String redacts text that has no attribute key, such as a log message.
