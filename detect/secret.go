@@ -13,10 +13,14 @@ import (
 // and Set-Cookie in text, where the hyphen starts a new word.
 var credentialNames = []string{"authorization", "cookie", "x-api-key", "x-auth-token"}
 
-// isCredentialKey reports whether an attribute key ends in a credential header
+// IsCredentialKey reports whether an attribute key ends in a credential header
 // name. OpenTelemetry records headers as http.request.header.<name>, and older
 // instrumentation turned the hyphens into underscores.
-func isCredentialKey(key string) bool {
+//
+// [FindAttr] matches the whole value of such a key. Callers that walk nested
+// values need this to treat a map under the key, such as parsed cookies, the
+// same way.
+func IsCredentialKey(key string) bool {
 	if i := strings.LastIndexByte(key, '.'); i >= 0 {
 		key = key[i+1:]
 	}
