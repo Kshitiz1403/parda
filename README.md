@@ -7,6 +7,10 @@ Parda finds and redacts Indian PII and secrets in logs and traces before they le
 
 **Status:** the Go library and the OpenTelemetry Collector processor work, and their API and configuration may still change. The `parda scan` CLI comes next.
 
+![A Grafana dashboard: leaks by service, where to fix them, and the same logs with and without Parda](docs/demo.png)
+
+**See it run:** [parda-demo](https://github.com/Kshitiz1403/parda-demo) is a made-up payments company that leaks Aadhaar numbers, PANs, cards, OTPs and tokens into its logs and traces. One `docker compose up` starts it with Parda in its Collector and this dashboard.
+
 ## Two ways to use it
 
 **In the OpenTelemetry Collector**, for every service at once, in any language:
