@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  .card { background:
+      radial-gradient(ellipse 300px 200px at 50% 58%, #1b1a1b, #121317 100%);
+  }
+  svg.stage { position: absolute; inset: 0; }
+  .center { position: absolute; left: 140px; right: 140px; top: 54px; text-align: center; }
+  .kicker { font-family: var(--deva); font-size: 22px; color: var(--gold); letter-spacing: 0.02em; }
+  .kicker span { font-family: var(--sans); font-size: 14px; color: #b69a62; letter-spacing: 0.08em; text-transform: uppercase; margin-left: 8px; vertical-align: 3px; }
+  h1 { margin: 2px 0 0; font-size: 66px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: #f5f2ee; }
+  .tag { margin-top: 12px; font-size: 19px; line-height: 1.35; color: #f0ebe4; }
+  .tag2 { margin-top: 4px; font-size: 15px; color: #a9a39a; }
+  .tag b { color: #fff; font-weight: 600; }
+  .num { display: inline-flex; align-items: center; gap: 0; margin-top: 16px; padding: 7px 14px; border-radius: 10px;
+         background: rgba(0,0,0,0.35); border: 1px solid rgba(227,173,63,0.28); font-family: var(--mono); font-size: 18px; color: #e9e4dc; }
+  .num .k { color: #9c9c9c; margin-right: 10px; }
+  .veil { position: relative; display: inline-block; color: transparent; margin-right: 10px; }
+  .veil svg { position: absolute; left: -4px; top: -7px; }
+  .num .last { color: #fff; }
+  .num .note { font-family: var(--sans); font-size: 13px; color: #b69a62; margin-left: 14px; }
+</style></head>
+<body><div class="card" style="height:300px">
+<svg class="stage" width="880" height="300" viewBox="0 0 880 300">
+  <defs>
+    <linearGradient id="pleat" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0" spreadMethod="repeat">
+      <stop offset="0" stop-color="#4a0b16"/>
+      <stop offset="0.35" stop-color="#a3243a"/>
+      <stop offset="0.55" stop-color="#bf3249"/>
+      <stop offset="1" stop-color="#4a0b16"/>
+    </linearGradient>
+    <linearGradient id="shadeL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="shadeR" x1="1" y1="0" x2="0" y2="0">
+      <stop offset="0" stop-color="#000" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="valShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rope" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3cc72"/><stop offset="1" stop-color="#a8771f"/>
+    </linearGradient>
+  </defs>
+  <!-- left curtain, drawn back and tied -->
+  <path d="M0,0 L150,0 C150,70 120,140 70,186 C92,224 116,270 128,300 L0,300 Z" fill="url(#pleat)"/>
+  <path d="M0,0 L150,0 C150,70 120,140 70,186 C92,224 116,270 128,300 L0,300 Z" fill="url(#shadeL)"/>
+  <!-- right curtain -->
+  <g transform="translate(880,0) scale(-1,1)">
+    <path d="M0,0 L150,0 C150,70 120,140 70,186 C92,224 116,270 128,300 L0,300 Z" fill="url(#pleat)"/>
+    <path d="M0,0 L150,0 C150,70 120,140 70,186 C92,224 116,270 128,300 L0,300 Z" fill="url(#shadeL)"/>
+  </g>
+  <!-- tie-backs -->
+  <g>
+    <path d="M18,176 Q48,170 80,186" stroke="url(#rope)" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="80" cy="188" r="7" fill="url(#rope)"/>
+    <path d="M80,194 L76,222 M80,194 L80,224 M80,194 L84,222" stroke="#c8952f" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(880,0) scale(-1,1)">
+    <path d="M18,176 Q48,170 80,186" stroke="url(#rope)" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <circle cx="80" cy="188" r="7" fill="url(#rope)"/>
+    <path d="M80,194 L76,222 M80,194 L80,224 M80,194 L84,222" stroke="#c8952f" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <!-- valance with scallops -->
+  <path id="val" d="M0,0 H880 V22
+    Q858,44 836,22 Q814,44 792,22 Q770,44 748,22 Q726,44 704,22 Q682,44 660,22 Q638,44 616,22 Q594,44 572,22
+    Q550,44 528,22 Q506,44 484,22 Q462,44 440,22 Q418,44 396,22 Q374,44 352,22 Q330,44 308,22 Q286,44 264,22
+    Q242,44 220,22 Q198,44 176,22 Q154,44 132,22 Q110,44 88,22 Q66,44 44,22 Q22,44 0,22 Z" fill="#8f1d2e"/>
+  <path d="M0,0 H880 V22
+    Q858,44 836,22 Q814,44 792,22 Q770,44 748,22 Q726,44 704,22 Q682,44 660,22 Q638,44 616,22 Q594,44 572,22
+    Q550,44 528,22 Q506,44 484,22 Q462,44 440,22 Q418,44 396,22 Q374,44 352,22 Q330,44 308,22 Q286,44 264,22
+    Q242,44 220,22 Q198,44 176,22 Q154,44 132,22 Q110,44 88,22 Q66,44 44,22 Q22,44 0,22 Z" fill="url(#valShade)"/>
+  <path d="M0,22
+    Q22,44 44,22 Q66,44 88,22 Q110,44 132,22 Q154,44 176,22 Q198,44 220,22 Q242,44 264,22 Q286,44 308,22
+    Q330,44 352,22 Q374,44 396,22 Q418,44 440,22 Q462,44 484,22 Q506,44 528,22 Q550,44 572,22 Q594,44 616,22
+    Q638,44 660,22 Q682,44 704,22 Q726,44 748,22 Q770,44 792,22 Q814,44 836,22 Q858,44 880,22"
+    stroke="#d9a440" stroke-width="2" fill="none"/>
+  <!-- stage floor -->
+  <rect x="0" y="284" width="880" height="16" fill="#0c0d10"/>
+  <line x1="0" y1="284" x2="880" y2="284" stroke="rgba(227,173,63,0.25)" stroke-width="1"/>
+</svg>
+<div class="center">
+  <div class="kicker">पर्दा<span>curtain</span></div>
+  <h1>Parda demo</h1>
+  <div class="tag">A made-up payments company that leaks into its telemetry.</div>
+  <div class="tag2">Parda stops it in the OpenTelemetry Collector, and shows where to fix it</div>
+  <div class="num"><span class="k">$</span><span class="last">docker compose up --build</span></div>
+</div>
+</div></body></html>
