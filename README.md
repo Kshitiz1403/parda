@@ -64,7 +64,6 @@ flowchart LR
   exp --> store["Log store<br/>or vendor"]
 ```
 
-
 ## See which service leaks personal data
 
 The processor counts what it removes by service, attribute and kind, so you can fix the leak at its source. The count never holds the value.
@@ -100,13 +99,8 @@ Each tool read the same 32,000 made-up telemetry attributes. We wrote them, so r
 | `pan` | shape and holder type (fourth letter) | mask, keep the last 4 |
 | `card` | network prefix and length, including RuPay; Luhn checksum | mask, keep the last 4 |
 | `jwt` | header decodes to JSON with an `alg` | redact |
-| `auth_header` | `Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key` and `X-Auth-Token` values, and bare bearer and basic credentials | redact |
+| `auth_header` | `Authorization`, `Cookie`, `Set-Cookie`, `X-Api-Key` and `X-Auth-Token` values, and bare bearer and basic credentials, in raw dumps, JSON, escaped JSON, a printed Go `http.Header`, logfmt and curl commands | redact |
 | `api_key` | AWS, Google, GitHub, GitLab, Slack and Stripe prefixes | redact |
-
-It reads headers the way they turn up in logs: raw dumps, JSON, JSON escaped inside a string, a Go `http.Header` printed with `%v`, logfmt and curl commands.
-
-A label only lowers confidence when it touches the value. In `order placed by 3123 4567 8909` the word next to the number is "by", so "order" can't hide it.
-
 
 ### Packages and installation
 
@@ -118,12 +112,11 @@ A label only lowers confidence when it touches the value. In `order placed by 31
 | [`pardaprocessor`](pardaprocessor) | redact logs and traces in an OpenTelemetry Collector |
 | [`synth`](synth) | make fake identifiers with valid checksums for your tests |
 
-The library uses only the standard library, and the processor is a separate module so that it stays that way. Both need Go 1.26 or later. The API is on [pkg.go.dev](https://pkg.go.dev/github.com/Kshitiz1403/parda).
+Standard library only, Go 1.26 or later. The processor is a separate module. API docs: [pkg.go.dev](https://pkg.go.dev/github.com/Kshitiz1403/parda).
 
 ```
 go get github.com/Kshitiz1403/parda
 ```
-
 
 ### Policies
 
@@ -144,31 +137,19 @@ redact.New(redact.Policy{
 })
 ```
 
-- **Redact** writes `[REDACTED:pan]`. **Mask** keeps the last 4 characters. **Drop** discards the whole record.
-- **Hash** writes a keyed hash, so you can still follow one customer across services. `3123 4567 8909` and `312345678909` hash the same.
-- **Keys** also match inside text: with the policy above, `{"otp":"482113"}` in a logged request body becomes `{"otp":"[REDACTED:field]"}`. Without quotes, only the first word after `password:` is removed.
-- **Keep** changes nothing but still reports, so you can see what a policy would do before you turn it on.
-- A kind you leave out is redacted.
+| Action | Writes |
+| :-- | :-- |
+| `redact` | `[REDACTED:pan]` |
+| `mask` | `XXXXXX234Z`, keeping the last 4 |
+| `hash` | `[HMAC:pan:…]`, a keyed hash, so one customer can still be followed across services |
+| `drop` | nothing: the whole record is discarded |
+| `keep` | the value unchanged, but reported, to try a policy before turning it on |
 
+Keys also match fields inside text, such as `{"otp":"482113"}` in a logged request body. A kind you leave out is redacted.
 
 ### Threat model
 
-Parda protects against secrets and personal data logged by accident, and so against what a leaked log store or a telemetry vendor would expose.
-
-- If redaction fails on a value, the whole value is replaced with `[REDACTED:error]`.
-- Findings carry the kind, action and attribute key, never the value.
-- Matching takes linear time, so a hostile log line can't stall it.
-
-It does not protect against:
-
-- someone smuggling data out on purpose
-- encoded data, such as base64 bodies or byte slices inside a struct
-- passwords, OTPs and other values with no recognisable shape, unless you list their names in `Keys`
-- an Aadhaar number under the wrong label, such as `"order_id": "312345678909"`. Set `MinConfidence` to `detect.Low` to catch these, at the cost of masking real order IDs
-- names, addresses, phone numbers, email addresses and UPI IDs, which it doesn't detect yet
-
-Masking a number that isn't in quotes, as in `{"aadhaar":312345678909}` inside a string, leaves text that no longer parses as JSON.
-
+Parda protects against personal data and secrets logged by accident. It doesn't stop someone taking data out on purpose, and it doesn't decode base64 or other encoded data. [SECURITY.md](SECURITY.md) has the full threat model and how to report a vulnerability.
 
 ## Status
 
