@@ -6,8 +6,11 @@ import (
 	"github.com/Kshitiz1403/parda/internal/checksum"
 )
 
-// How card numbers are written in groups, longest first.
-var cardGroups = [][]int{{4, 4, 4, 4, 3}, {4, 4, 4, 4}, {4, 6, 5}, {4, 6, 4}}
+// How card numbers are written in groups, longest first. 15 and 14 digits are
+// printed as 4-6-5 and 4-6-4, but people also type them in fours.
+var cardGroups = [][]int{
+	{4, 4, 4, 4, 3}, {4, 4, 4, 4}, {4, 6, 5}, {4, 4, 4, 3}, {4, 6, 4}, {4, 4, 4, 2},
+}
 
 var aadhaarGroups = []int{4, 4, 4}
 
