@@ -9,10 +9,10 @@ Parda finds and redacts Indian PII and secrets in logs and traces before they le
 
 ```go
 r, err := redact.New(redact.DefaultPolicy())
-log := slog.New(pardaslog.NewHandler(slog.NewJSONHandler(os.Stdout, nil), r))
+log := slog.New(pardaslog.NewHandler(slog.NewTextHandler(os.Stdout, nil), r))
 
 log.Info("kyc failed", "aadhaar", "312345678909", "order_id", "634512345673")
-// aadhaar=XXXXXXXX8909 order_id=634512345673
+// level=INFO msg="kyc failed" aadhaar=XXXXXXXX8909 order_id=634512345673
 ```
 
 Both numbers in that example pass the Aadhaar checksum. Only one is an Aadhaar number.
