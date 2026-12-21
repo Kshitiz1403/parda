@@ -7,9 +7,29 @@ Parda finds and redacts Indian PII and secrets in logs and traces before they le
 
 **Status:** the Go library and the OpenTelemetry Collector processor work, and their API and configuration may still change. The `parda scan` CLI comes next.
 
-![A Grafana dashboard: leaks by service, where to fix them, and the same logs with and without Parda](docs/demo.png)
+## See it work
 
-**See it run:** [parda-demo](https://github.com/Kshitiz1403/parda-demo) is a made-up payments company that leaks Aadhaar numbers, PANs, cards, OTPs and tokens into its logs and traces. One `docker compose up` starts it with Parda in its Collector and this dashboard.
+These lines come from [parda-demo](https://github.com/Kshitiz1403/parda-demo), a made-up payments company that leaks into its telemetry. Red is what a log store would keep without Parda, green is what it keeps with it:
+
+```diff
+- kyc-api: kyc request {"aadhaar_number":"9431 6126 5736","otp":"249337","pan":"TCWAB6028A"}
++ kyc-api: kyc request {"aadhaar_number":"XXXX XXXX 5736","otp":"[REDACTED:field]","pan":"XXXXXX028A"}
+- payments-api: card 6521 6352 5646 7283 declined: insufficient funds
++ payments-api: card XXXX XXXX XXXX 7283 declined: insufficient funds
+- payments-api: ... headers: map[... Authorization:[Bearer qea7AcbVrY6eZ8IgNFbb9Q3TLrstI8uz] ...]
++ payments-api: ... headers: map[... Authorization:[[REDACTED:auth_header]] ...]
+  payments-api: UPI txn 611074977669 settled
+```
+
+The UPI reference in the last line is left alone. It has the shape of an Aadhaar number, but support needs it to trace a payment.
+
+Parda also counts what it removes, by service and attribute, so you know what to fix. Here `kyc-api` stopped logging request bodies at 02:28:
+
+![Leaks stopped per minute for three services. kyc-api's line falls from about 350 to about 100 at 02:28.](docs/demo-chart.png)
+
+![A table of leaks by service, attribute and kind. The top rows are Aadhaar numbers in URLs and OTPs in request bodies.](docs/demo-table.png)
+
+[The whole dashboard](https://github.com/Kshitiz1403/parda-demo/blob/main/docs/dashboard.png) · [Run the demo](https://github.com/Kshitiz1403/parda-demo) with one `docker compose up`
 
 ## Two ways to use it
 
