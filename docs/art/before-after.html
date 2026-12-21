@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  .card { padding: 24px 22px 0; }
+  .head { padding: 0 6px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .legend { font-size: 13.5px; color: var(--ink-2); display: flex; gap: 18px; padding-bottom: 2px; }
+  .lines { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .pair { background: #13161a; border: 1px solid var(--line); border-radius: 10px; padding: 9px 0; }
+  .l { font-family: var(--mono); font-size: 14px; line-height: 26px; white-space: pre; display: flex; }
+  .l .g { width: 26px; text-align: center; flex: none; font-weight: 700; }
+  .l.minus .g { color: var(--leak); }
+  .l.plus .g { color: var(--safe); }
+  .l.same .g { color: var(--ink-3); }
+  .l .svc { color: var(--ink-2); }
+  .l .t { color: #d4d6da; }
+  .l.minus { background: rgba(235, 98, 99, 0.045); }
+  .l.plus { background: rgba(83, 197, 86, 0.045); }
+  .note { display: flex; align-items: center; gap: 10px; margin: 6px 0 0 26px; font-size: 14px; color: var(--ink-2); }
+  .note .arrow { color: var(--keep); font-size: 15px; }
+  .note b { color: var(--ink); font-weight: 600; }
+  .stats { margin: 22px -22px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .stat { padding: 18px 28px 16px; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .stat .v { font-size: 34px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; color: var(--ink); }
+  .stat .v small { font-size: 20px; color: var(--ink-2); font-weight: 600; }
+  .stat .d { margin-top: 4px; font-size: 15px; line-height: 1.35; color: var(--ink-2); }
+  .stat .d b { color: var(--ink); font-weight: 600; }
+  .src { padding: 11px 28px 14px; margin: 0 -22px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--ink-3); }
+</style></head>
+<body><div class="card">
+  <div class="head">
+    <div>
+      <div class="title">What your log store keeps</div>
+      <div class="sub" style="margin-top:3px">Lines from a run of parda-demo, before and after the Collector</div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--leak)"></i>leaked</span>
+      <span><i class="dot" style="background:var(--safe)"></i>redacted by Parda</span>
+      <span><i class="dot" style="background:var(--keep)"></i>left readable</span>
+    </div>
+  </div>
+  <div class="lines">
+    <div class="pair">
+      <div class="l minus"><span class="g">−</span><span class="svc">kyc-api: </span><span class="t">kyc request {"aadhaar_number":"<span class="leak">9431 6126 5736</span>","otp":"<span class="leak">249337</span>","pan":"<span class="leak">TCWAB6028A</span>"}</span></div>
+      <div class="l plus"><span class="g">+</span><span class="svc">kyc-api: </span><span class="t">kyc request {"aadhaar_number":"<span class="safe">XXXX XXXX 5736</span>","otp":"<span class="safe">[REDACTED:field]</span>","pan":"<span class="safe">XXXXXX028A</span>"}</span></div>
+    </div>
+    <div class="pair">
+      <div class="l minus"><span class="g">−</span><span class="svc">payments-api: </span><span class="t">card <span class="leak">6521 6352 5646 7283</span> declined: insufficient funds</span></div>
+      <div class="l plus"><span class="g">+</span><span class="svc">payments-api: </span><span class="t">card <span class="safe">XXXX XXXX XXXX 7283</span> declined: insufficient funds</span></div>
+    </div>
+    <div class="pair">
+      <div class="l minus"><span class="g">−</span><span class="svc">payments-api: </span><span class="t">... headers: map[... Authorization:[<span class="leak">Bearer qea7AcbVrY6eZ8IgNFbb9Q3TLrstI8uz</span>] ...]</span></div>
+      <div class="l plus"><span class="g">+</span><span class="svc">payments-api: </span><span class="t">... headers: map[... Authorization:[<span class="safe">[REDACTED:auth_header]</span>] ...]</span></div>
+    </div>
+    <div class="pair">
+      <div class="l same"><span class="g">=</span><span class="svc">payments-api: </span><span class="t">UPI txn <span class="keep">611074977669</span> settled</span></div>
+      <div class="note"><span class="arrow">↑</span><span><b>Left alone.</b> It has the shape of an Aadhaar number, but support needs it to trace a payment.</span></div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="v">733 <small>of 733</small></div><div class="d">leaked values, across eight kinds, <b>stopped by Parda</b></div></div>
+    <div class="stat"><div class="v">154 <small>of 154</small></div><div class="d">UPI references <b>stayed readable</b></div></div>
+    <div class="stat"><div class="v">20 <small>of 20</small></div><div class="d">traces with an Aadhaar number in a URL <b>had it masked</b></div></div>
+  </div>
+  <div class="src">From one run of the demo's end-to-end test, which compares the logs and traces with and without Parda.</div>
+</div></body></html>

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  .card { display: grid; grid-template-columns: 318px 1fr; }
+  .left { padding: 26px 28px 24px; border-right: 1px solid var(--line); background: #15171b; }
+  .big { font-size: 56px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; margin-top: 14px; }
+  .big small { font-size: 56px; }
+  .lead { margin-top: 8px; font-size: 15.5px; line-height: 1.4; color: var(--ink); }
+  .dots { display: flex; gap: 7px; margin: 18px 0 18px; }
+  .dots i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #4a4d53; }
+  .dots i.on { background: var(--leak); border-color: var(--leak); }
+  .why { font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+  .why b { color: var(--ink); font-weight: 600; }
+  .right { padding: 26px 28px 22px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th { text-align: left; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-3); padding: 0 0 10px; }
+  td { padding: 11px 0; border-top: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+  th:nth-child(2), td:nth-child(2) { width: 150px; }
+  th:nth-child(3), td:nth-child(3) { width: 104px; }
+  td.text { font-family: var(--mono); font-size: 14.5px; color: #d4d6da; white-space: nowrap; }
+  td.text .lab { color: var(--keep-ink); }
+  td.text .c { display: block; font-family: var(--sans); font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+  .meter { display: inline-flex; gap: 3px; vertical-align: middle; margin-right: 9px; }
+  .meter i { width: 16px; height: 8px; border-radius: 2px; background: #33363c; }
+  .meter i.on { background: #c9ccd1; }
+  .conf { font-size: 14.5px; color: var(--ink-2); }
+  .pill { display: inline-block; font-size: 13.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .pill.m { background: var(--safe-bg); color: var(--safe-ink); }
+  .pill.k { background: var(--keep-bg); color: var(--keep-ink); }
+  .sub2 { font-size: 14.5px; color: var(--ink-2); margin-top: 3px; }
+</style></head>
+<body><div class="card">
+  <div class="left">
+    <div class="title" style="font-size:18px">Why a checksum isn&rsquo;t enough</div>
+    <div class="big">1 in 10</div>
+    <div class="lead">random 12-digit numbers pass the Aadhaar checksum.</div>
+    <div class="dots"><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="why"><b>UPI references</b> (RRNs) have 12 digits too, so a tool that trusts the checksum masks a tenth of the IDs your team <b>debugs payments with</b>.</div>
+  </div>
+  <div class="right">
+    <div class="title">Parda also reads what the value is called</div>
+    <div class="sub2">The attribute key, the JSON field or the word before it</div>
+    <table>
+      <tr><th>Text</th><th>Confidence</th><th>By default</th></tr>
+      <tr><td class="text">{"<span class="lab">aadhaar</span>":"3123 4567 8909"}</td>
+          <td><span class="meter"><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="conf">high</span></td>
+          <td><span class="pill m">masked</span></td></tr>
+      <tr><td class="text">312345678909</td>
+          <td><span class="meter"><i class="on"></i><i class="on"></i><i></i></span><span class="conf">medium</span></td>
+          <td><span class="pill m">masked</span></td></tr>
+      <tr><td class="text"><span class="lab">aadhaar</span>=312345678901<span class="c">a typo, so the checksum fails</span></td>
+          <td><span class="meter"><i class="on"></i><i class="on"></i><i></i></span><span class="conf">medium</span></td>
+          <td><span class="pill m">masked</span></td></tr>
+      <tr><td class="text"><span class="lab">rrn</span>=634512345673</td>
+          <td><span class="meter"><i class="on"></i><i></i><i></i></span><span class="conf">low</span></td>
+          <td><span class="pill k">left alone</span></td></tr>
+      <tr><td class="text">order placed by 3123 4567 8909<span class="c">&ldquo;order&rdquo; isn&rsquo;t next to the number</span></td>
+          <td><span class="meter"><i class="on"></i><i class="on"></i><i></i></span><span class="conf">medium</span></td>
+          <td><span class="pill m">masked</span></td></tr>
+    </table>
+  </div>
+</div></body></html>
